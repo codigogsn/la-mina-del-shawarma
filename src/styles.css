@@ -1,0 +1,78 @@
+/* La Mina del Shawarma — Global styles
+   Pulled verbatim from the original Claude Design export so visual
+   fidelity is preserved 1:1. Component-level styles still live inline
+   inside Site.jsx (the source of truth for the design). */
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #0b0b0c;
+  color: #f5f5f4;
+  font-family: 'Archivo', 'Inter', -apple-system, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+button {
+  font-family: inherit;
+}
+
+a {
+  color: inherit;
+}
+
+::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/* Marquee — referenced by Site.jsx via animation: lm_marquee */
+@keyframes lm_marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-33.333%);
+  }
+}
+
+/* Page shell: warm dark backdrop with subtle yellow radial light.
+   Matches the original preview's "stage" treatment so the centered
+   mobile-first layout reads correctly on wider screens. */
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(60% 50% at 85% 15%, rgba(255, 214, 10, 0.10), transparent 60%),
+    radial-gradient(60% 50% at 15% 85%, rgba(255, 214, 10, 0.06), transparent 60%),
+    #0b0b0c;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+}
+
+/* The site is a mobile-first design — render at its natural width
+   on small screens, capped to a centered column on larger viewports
+   (matches the original desktop preview behavior). */
+.app-shell {
+  width: 100%;
+  max-width: 440px;
+  background: #0b0b0c;
+  min-height: 100vh;
+}
+
+@media (min-width: 768px) {
+  .app-shell {
+    border-left: 1px solid rgba(255, 255, 255, 0.06);
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: 0 40px 120px rgba(0, 0, 0, 0.6);
+  }
+}

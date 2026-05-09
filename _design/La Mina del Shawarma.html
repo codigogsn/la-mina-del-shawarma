@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>La Mina del Shawarma — Delivery en Caracas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,700;1,800&family=Archivo+Black&display=swap" rel="stylesheet"/>
+<style>
+  html, body { margin: 0; padding: 0; background: #0B0B0C; color: #F5F5F4; font-family: 'Archivo', sans-serif; -webkit-font-smoothing: antialiased; }
+  * { box-sizing: border-box; }
+  button { font-family: inherit; }
+  a { color: inherit; }
+  ::-webkit-scrollbar { width: 0; height: 0; }
+
+  /* Marquee */
+  @keyframes lm_marquee {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(-33.333%); }
+  }
+
+  /* Stage: preview the mobile site inside an iPhone frame, centered on a warm dark backdrop */
+  body {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 32px 16px;
+    background:
+      radial-gradient(60% 50% at 85% 15%, rgba(255,214,10,0.10), transparent 60%),
+      radial-gradient(60% 50% at 15% 85%, rgba(255,214,10,0.06), transparent 60%),
+      #0B0B0C;
+  }
+
+  #stage { width: 100%; display: flex; justify-content: center; }
+
+  /* The inner scrollable content frame of the phone */
+  .phone-scroll {
+    height: 100%;
+    overflow-y: auto;
+    scroll-behavior: smooth;
+  }
+
+  /* Tweaks panel */
+  .tweaks-panel {
+    position: fixed; bottom: 20px; right: 20px; z-index: 100;
+    background: #16161A; color: #F5F5F4;
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 16px;
+    padding: 16px; width: 260px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+    font-family: 'Archivo', sans-serif; font-size: 13px;
+    display: none;
+  }
+  .tweaks-panel.on { display: block; }
+  .tweaks-panel h4 { margin: 0 0 10px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.6); font-weight: 700; }
+  .tweaks-row { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .tweaks-row button {
+    flex: 1; min-width: 60px; padding: 8px 10px; border-radius: 10px;
+    background: #0B0B0C; color: #F5F5F4;
+    border: 1px solid rgba(255,255,255,0.12);
+    cursor: pointer; font-size: 12px; font-weight: 600;
+  }
+  .tweaks-row button.active { background: #FFD60A; color: #0B0B0C; border-color: #FFD60A; font-weight: 800; }
+  .tweaks-swatch { width: 28px; height: 28px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; flex: 0 0 auto; }
+  .tweaks-swatch.active { border-color: #fff; }
+</style>
+</head>
+<body>
+
+<div id="stage"></div>
+<div id="tweaks-root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="ios-frame.jsx"></script>
+<script type="text/babel" src="site.jsx"></script>
+
+<script type="text/babel" data-presets="react">
+  const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+    "view": "desktop",
+    "accent": "#FFD60A"
+  }/*EDITMODE-END*/;
+
+  function App() {
+    const [view, setView] = React.useState(TWEAK_DEFAULTS.view);    // "mobile" | "desktop"
+    const [accent, setAccent] = React.useState(TWEAK_DEFAULTS.accent);
+    const [tweaksOn, setTweaksOn] = React.useState(false);
+
+    // Edit mode protocol
+    React.useEffect(() => {
+      const onMsg = (e) => {
+        const d = e.data || {};
+        if (d.type === '__activate_edit_mode') setTweaksOn(true);
+        if (d.type === '__deactivate_edit_mode') setTweaksOn(false);
+      };
+      window.addEventListener('message', onMsg);
+      window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+      return () => window.removeEventListener('message', onMsg);
+    }, []);
+
+    const persist = (patch) => {
+      window.parent.postMessage({ type: '__edit_mode_set_keys', edits: patch }, '*');
+    };
+
+    // Swap brand accent via CSS custom prop override (we also live-patch the styles in site.jsx via a CSS var fallback)
+    React.useEffect(() => {
+      document.documentElement.style.setProperty('--accent', accent);
+    }, [accent]);
+
+    return (
+      <>
+        {view === 'mobile' ? (
+          <IOSDevice width={390} height={820} dark={true}>
+            <div className="phone-scroll" style={{ width: '100%', height: '100%' }}>
+              <Site/>
+            </div>
+          </IOSDevice>
+        ) : (
+          <div style={{
+            width: 'min(1280px, 100%)', maxHeight: '88vh',
+            borderRadius: 20, overflow: 'hidden',
+            border: '1px solid rgba(255,255,255,0.1)',
+            boxShadow: '0 40px 120px rgba(0,0,0,0.6)',
+          }}>
+            {/* Desktop mock frame: browser chrome */}
+            <div style={{
+              height: 38, background: '#1C1C1E', display: 'flex', alignItems: 'center',
+              padding: '0 14px', gap: 8, borderBottom: '1px solid rgba(255,255,255,0.08)',
+            }}>
+              <div style={{ display: 'flex', gap: 6 }}>
+                {['#FF5F57','#FEBC2E','#28C840'].map(c => (
+                  <div key={c} style={{ width: 11, height: 11, borderRadius: '50%', background: c }}/>
+                ))}
+              </div>
+              <div style={{
+                flex: 1, height: 22, borderRadius: 6, background: '#0B0B0C',
+                color: 'rgba(255,255,255,0.65)', fontSize: 11,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                margin: '0 100px', fontFamily: 'ui-monospace, monospace',
+              }}>🔒 laminadelshawarma.com</div>
+            </div>
+            <div style={{
+              height: 'calc(88vh - 38px)', overflowY: 'auto',
+              background: '#0B0B0C',
+            }}>
+              {/* Center the mobile layout within desktop, as most of this design is mobile-first */}
+              <div style={{ maxWidth: 440, margin: '0 auto' }}>
+                <Site/>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className={'tweaks-panel ' + (tweaksOn ? 'on' : '')}>
+          <h4>Vista</h4>
+          <div className="tweaks-row">
+            <button className={view==='mobile' ? 'active' : ''} onClick={() => { setView('mobile'); persist({ view: 'mobile' }); }}>📱 Móvil</button>
+            <button className={view==='desktop' ? 'active' : ''} onClick={() => { setView('desktop'); persist({ view: 'desktop' }); }}>🖥 Escritorio</button>
+          </div>
+          <h4>Color de acento</h4>
+          <div className="tweaks-row">
+            {[
+              { c: '#FFD60A', name: 'Amarillo' },
+              { c: '#F97316', name: 'Naranja' },
+              { c: '#EF4444', name: 'Rojo' },
+              { c: '#84CC16', name: 'Verde' },
+            ].map(s => (
+              <div key={s.c}
+                className={'tweaks-swatch ' + (accent===s.c ? 'active' : '')}
+                title={s.name}
+                style={{ background: s.c }}
+                onClick={() => { setAccent(s.c); persist({ accent: s.c }); }}/>
+            ))}
+          </div>
+          <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.5)', lineHeight: 1.5, marginTop: 8 }}>
+            El acento principal se define en site.jsx (YELLOW). Cambiarlo aquí solo actualiza la variable visual de la demo.
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  ReactDOM.createRoot(document.getElementById('stage')).render(<App/>);
+</script>
+</body>
+</html>

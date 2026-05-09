@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>La Mina del Shawarma — Print</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,700;1,800&family=Archivo+Black&display=swap" rel="stylesheet"/>
+<style>
+  html, body { margin: 0; padding: 0; background: #0B0B0C; color: #F5F5F4; font-family: 'Archivo', sans-serif; -webkit-font-smoothing: antialiased; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  button { font-family: inherit; background: transparent; border: none; }
+  a { color: inherit; text-decoration: none; }
+
+  @keyframes lm_marquee {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(-33.333%); }
+  }
+
+  /* Screen preview: centered mobile column on dark backdrop */
+  body {
+    display: flex; justify-content: center;
+    padding: 24px 16px;
+    background:
+      radial-gradient(60% 50% at 85% 15%, rgba(255,214,10,0.10), transparent 60%),
+      radial-gradient(60% 50% at 15% 85%, rgba(255,214,10,0.06), transparent 60%),
+      #0B0B0C;
+  }
+
+  .page {
+    width: 440px;
+    max-width: 100%;
+    background: #0B0B0C;
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+  }
+
+  /* Print: full page, portrait, with sensible margins. Let sections flow naturally. */
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+  @media print {
+    html, body {
+      background: #0B0B0C !important;
+    }
+    body {
+      padding: 0 !important;
+      display: block !important;
+      background: #0B0B0C !important;
+    }
+    .page {
+      width: 100% !important;
+      max-width: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+    /* Avoid splitting key content across pages */
+    section, article, .avoid-break {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    /* Disable marquee animation in print */
+    .lm-marquee-track {
+      animation: none !important;
+      transform: none !important;
+    }
+    /* Don't show the sticky bottom bar in print (it's duplicated with final CTA) */
+    .sticky-bar { display: none !important; }
+    /* Don't show topbar sticky blur in print — render as normal band */
+    .topbar { position: static !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page" id="stage"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="site.jsx"></script>
+
+<script type="text/babel" data-presets="react">
+  // Render the raw Site (no iOS frame, no tweaks panel, no desktop mock)
+  ReactDOM.createRoot(document.getElementById('stage')).render(<Site/>);
+
+  // Tag sections with print-friendly classes after mount
+  window.addEventListener('load', () => {
+    // Mark sticky bottom bar for hiding in print
+    const stickies = document.querySelectorAll('[style*="position: sticky"][style*="bottom: 0"], [style*="position:sticky"]');
+    stickies.forEach(el => {
+      const s = el.getAttribute('style') || '';
+      if (s.includes('bottom: 0') || s.includes('bottom:0')) el.classList.add('sticky-bar');
+      if (s.includes('top: 0') || s.includes('top:0')) el.classList.add('topbar');
+    });
+    // Mark marquee track
+    document.querySelectorAll('[style*="lm_marquee"]').forEach(el => el.classList.add('lm-marquee-track'));
+  });
+
+  // Auto-print once fonts + images settle
+  (async function autoPrint() {
+    try {
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    } catch (e) {}
+    const imgs = Array.from(document.images || []);
+    await Promise.all(imgs.map(img => img.complete
+      ? Promise.resolve()
+      : new Promise(res => { img.addEventListener('load', res, { once: true }); img.addEventListener('error', res, { once: true }); })
+    ));
+    await new Promise(r => setTimeout(r, 1200));
+    window.print();
+  })();
+</script>
+</body>
+</html>
